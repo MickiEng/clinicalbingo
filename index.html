@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clinical Bingo Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 968px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 2.2em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        h2 {
+            color: #667eea;
+            font-size: 1.3em;
+        }
+
+        .section {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        /* Row for Bingo Card title + print button */
+        .card-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .card-header-row button {
+            white-space: nowrap;
+        }
+
+        /* Bingo Card Styles */
+        .bingo-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .bingo-cell {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f8f9fa;
+            border: 3px solid #dee2e6;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            padding: 8px;
+            text-align: center;
+            font-size: 0.95em;
+            font-weight: 500;
+            word-wrap: break-word;
+        }
+
+        .bingo-cell:hover {
+            background: #e9ecef;
+            transform: scale(1.02);
+        }
+
+        .bingo-cell.free {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: default;
+        }
+
+        .bingo-cell.free:hover {
+            transform: none;
+        }
+
+        .bingo-cell.selected {
+            border-width: 4px;
+        }
+
+        .bingo-cell.selected.called {
+            background: #d4edda;
+            border-color: #28a745;
+        }
+
+        .bingo-cell.selected.not-called {
+            background: #f8d7da;
+            border-color: #dc3545;
+        }
+
+        /* Control Panel Styles */
+        .status {
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .status.loaded {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        input[type="file"] {
+            padding: 8px;
+            border: 2px solid #dee2e6;
+            border-radius: 6px;
+            background: white;
+        }
+
+        button {
+            padding: 12px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        button.secondary {
+            background: #6c757d;
+        }
+
+        button.secondary:hover:not(:disabled) {
+            background: #5a6268;
+        }
+
+        .caller-box {
+            background: #fff3cd;
+            border: 3px solid #ffc107;
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: 500;
+            margin-bottom: 15px;
+        }
+
+        .caller-box.empty {
+            color: #999;
+            font-style: italic;
+        }
+
+        .history-list {
+            max-height: 300px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 12px;
+        }
+
+        .history-item {
+            padding: 10px;
+            background: white;
+            border-left: 4px solid #667eea;
+            margin-bottom: 8px;
+            border-radius: 4px;
+        }
+
+        .history-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .history-number {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        .legend {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9em;
+        }
+
+        .legend-box {
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            border: 3px solid;
+        }
+
+        .legend-box.correct {
+            background: #d4edda;
+            border-color: #28a745;
+        }
+
+        .legend-box.incorrect {
+            background: #f8d7da;
+            border-color: #dc3545;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 6px;
+            border-left: 4px solid #dc3545;
+            margin-top: 10px;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            font-style: italic;
+            padding: 20px;
+        }
+
+        /* Hover toggle styles */
+        .hover-toggle-container {
+            margin-bottom: 12px;
+        }
+
+        .toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+            user-select: none;
+        }
+
+        .toggle-label input {
+            display: none;
+        }
+
+        .toggle-slider {
+            width: 40px;
+            height: 20px;
+            border-radius: 10px;
+            background: #ccc;
+            position: relative;
+            transition: background 0.2s;
+        }
+
+        .toggle-slider::before {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.2s;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+        }
+
+        .toggle-label input:checked + .toggle-slider {
+            background: #667eea;
+        }
+
+        .toggle-label input:checked + .toggle-slider::before {
+            transform: translateX(20px);
+        }
+
+        .toggle-text {
+            font-weight: 500;
+        }
+
+        /* Tooltip bubble */
+        .tooltip-bubble {
+            position: fixed;
+            max-width: 260px;
+            background: rgba(0, 0, 0, 0.85);
+            color: #fff;
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 0.85em;
+            z-index: 1000;
+            pointer-events: none;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        /* PRINT STYLES: Print just the bingo card in a clean portrait layout */
+        @media print {
+            body {
+                background: #ffffff !important;
+                padding: 10px;
+            }
+
+            body > h1 {
+                color: #000;
+                text-shadow: none;
+                margin-bottom: 10px;
+            }
+
+            .container {
+                max-width: none;
+                margin: 0;
+                display: block;
+            }
+
+            .card {
+                box-shadow: none;
+                border-radius: 0;
+            }
+
+            /* Hide control panel card and tooltip on print */
+            .card-controls,
+            #hoverTooltip {
+                display: none !important;
+            }
+
+            /* Hide buttons on the bingo card when printing */
+            .card-bingo button {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>🏥 Clinical Bingo Game</h1>
+    
+    <div class="container">
+        <!-- Left: Bingo Card -->
+        <div class="card card-bingo">
+            <div class="card-header-row">
+                <h2>Bingo Card</h2>
+                <button id="printCardBtn" class="secondary">Print Bingo Card</button>
+            </div>
+            <div id="bingoGrid" class="bingo-grid">
+                <div class="empty-state">Load a CSV and start a new game to see the bingo card</div>
+            </div>
+        </div>
+
+        <!-- Right: Control Panel -->
+        <div class="card card-controls">
+            <!-- CSV Controls -->
+            <div class="section">
+                <h2>CSV Data</h2>
+                <div id="csvStatus" class="status">CSV not loaded</div>
+                <div class="controls">
+                    <input type="file" id="csvFile" accept=".csv">
+                    <button id="loadCsvBtn">Load CSV</button>
+                    <!-- NEW: Download template button -->
+                    <button id="downloadTemplateBtn">Download CSV Template</button>
+                    <button id="newGameBtn" disabled>New Game</button>
+                </div>
+                <div id="csvError"></div>
+            </div>
+
+            <!-- Current Definition -->
+            <div class="section">
+                <h2>Current Definition</h2>
+                <div id="callerBox" class="caller-box empty">
+                    Click "Next Definition" to call a term
+                </div>
+                <button id="nextDefBtn" disabled>Next Definition</button>
+            </div>
+
+            <!-- Bingo Check -->
+            <div class="section">
+                <h2>Bingo Check</h2>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-box correct"></div>
+                        <span>Called</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-box incorrect"></div>
+                        <span>Not Called</span>
+                    </div>
+                </div>
+
+                <!-- Hover Over toggle -->
+                <div class="hover-toggle-container">
+                    <label class="toggle-label">
+                        <input type="checkbox" id="hoverToggle">
+                        <span class="toggle-slider"></span>
+                        <span class="toggle-text">Hover Over Definitions</span>
+                    </label>
+                </div>
+
+                <button id="clearSelectBtn" class="secondary" disabled>Clear Selections</button>
+            </div>
+
+            <!-- History -->
+            <div class="section">
+                <h2>Called Definitions</h2>
+                <div id="historyList" class="history-list">
+                    <div class="empty-state">No definitions called yet</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global tooltip bubble -->
+    <div id="hoverTooltip" class="tooltip-bubble" style="display:none;"></div>
+
+    <script>
+        // State
+        let allPairs = [];
+        let gamePairs = [];
+        let cardCells = [];
+        let callDeck = [];
+        let calledTermIds = new Set();
+        let selectedCellIds = new Set();
+        let callHistory = [];
+        let hoverEnabled = false;
+
+        // DOM Elements
+        const csvFile = document.getElementById('csvFile');
+        const loadCsvBtn = document.getElementById('loadCsvBtn');
+        const downloadTemplateBtn = document.getElementById('downloadTemplateBtn');
+        const newGameBtn = document.getElementById('newGameBtn');
+        const nextDefBtn = document.getElementById('nextDefBtn');
+        const clearSelectBtn = document.getElementById('clearSelectBtn');
+        const csvStatus = document.getElementById('csvStatus');
+        const csvError = document.getElementById('csvError');
+        const bingoGrid = document.getElementById('bingoGrid');
+        const callerBox = document.getElementById('callerBox');
+        const historyList = document.getElementById('historyList');
+        const hoverToggle = document.getElementById('hoverToggle');
+        const hoverTooltip = document.getElementById('hoverTooltip');
+        const printCardBtn = document.getElementById('printCardBtn');
+
+        // Utility: Shuffle array
+        function shuffle(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // Parse CSV
+        function parseCSV(text) {
+            const lines = text.trim().split('\n');
+            if (lines.length < 2) return [];
+            
+            const pairs = [];
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                
+                const commaIndex = line.indexOf(',');
+                if (commaIndex === -1) continue;
+                
+                const term = line.substring(0, commaIndex).trim();
+                const definition = line.substring(commaIndex + 1).trim();
+                
+                if (term && definition) {
+                    pairs.push({
+                        id: i - 1,
+                        term,
+                        definition
+                    });
+                }
+            }
+            return pairs;
+        }
+
+        // Load CSV
+        loadCsvBtn.addEventListener('click', () => {
+            const file = csvFile.files[0];
+            if (!file) {
+                csvError.innerHTML = '<div class="error">Please select a CSV file</div>';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                allPairs = parseCSV(e.target.result);
+                csvError.innerHTML = '';
+
+                if (allPairs.length < 25) {
+                    csvError.innerHTML = '<div class="error">CSV must contain at least 25 term/definition pairs</div>';
+                    csvStatus.textContent = 'CSV not loaded';
+                    csvStatus.classList.remove('loaded');
+                    newGameBtn.disabled = true;
+                } else {
+                    csvStatus.textContent = `CSV loaded: ${allPairs.length} terms`;
+                    csvStatus.classList.add('loaded');
+                    newGameBtn.disabled = false;
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        // Download CSV template
+        downloadTemplateBtn.addEventListener('click', () => {
+            const header = 'term,definition\n';
+            const rows = [
+                'Hand hygiene,Cleaning hands with soap and water or alcohol-based rub to prevent infection transmission.',
+                'Standard precautions,Infection control practices used for all patients regardless of diagnosis.',
+                'Contact precautions,Measures used for infections spread by direct or indirect contact.',
+                'Droplet precautions,Measures used for infections spread by large respiratory droplets.',
+                'Airborne precautions,Measures used for infections spread by small airborne particles.'
+            ];
+            const csvContent = header + rows.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'bingo_template.csv';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        });
+
+        // New Game
+        newGameBtn.addEventListener('click', () => {
+            // Select 25 random pairs
+            const shuffled = shuffle(allPairs);
+            gamePairs = shuffled.slice(0, 25);
+
+            // Create card with shuffled terms
+            const shuffledForCard = shuffle(gamePairs);
+            cardCells = shuffledForCard.map(pair => pair.id);
+
+            // Create call deck
+            callDeck = shuffle([...gamePairs]);
+
+            // Reset state
+            calledTermIds.clear();
+            selectedCellIds.clear();
+            callHistory = [];
+            hoverTooltip.style.display = 'none';
+
+            // Update UI
+            renderBingoCard();
+            callerBox.textContent = 'Click "Next Definition" to call a term';
+            callerBox.classList.add('empty');
+            historyList.innerHTML = '<div class="empty-state">No definitions called yet</div>';
+            nextDefBtn.disabled = false;
+            clearSelectBtn.disabled = true;
+        });
+
+        // Render Bingo Card
+        function renderBingoCard() {
+            bingoGrid.innerHTML = '';
+            bingoGrid.style.display = 'grid';
+
+            for (let i = 0; i < 25; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'bingo-cell';
+
+                // Free space in center
+                if (i === 12) {
+                    cell.textContent = 'FREE';
+                    cell.classList.add('free');
+                    calledTermIds.add(-1); // Mark free space as always called
+                } else {
+                    const termId = cardCells[i];
+                    const pair = gamePairs.find(p => p.id === termId);
+                    cell.textContent = pair ? pair.term : '';
+                    cell.dataset.cellIndex = i;
+                    cell.dataset.termId = termId;
+                    cell.dataset.definition = pair ? pair.definition : '';
+
+                    cell.addEventListener('click', () => {
+                        if (i === 12) return; // Free space not clickable
+                        toggleCellSelection(i);
+                    });
+
+                    // Hover events for tooltip
+                    cell.addEventListener('mouseenter', (event) => {
+                        if (!hoverEnabled) return;
+                        const def = cell.dataset.definition || '';
+                        showTooltip(event, def);
+                    });
+
+                    cell.addEventListener('mousemove', (event) => {
+                        if (!hoverEnabled) return;
+                        moveTooltip(event);
+                    });
+
+                    cell.addEventListener('mouseleave', () => {
+                        hideTooltip();
+                    });
+                }
+
+                bingoGrid.appendChild(cell);
+            }
+        }
+
+        // Toggle Cell Selection
+        function toggleCellSelection(cellIndex) {
+            if (selectedCellIds.has(cellIndex)) {
+                selectedCellIds.delete(cellIndex);
+            } else {
+                selectedCellIds.add(cellIndex);
+            }
+            updateCellVisuals();
+            clearSelectBtn.disabled = selectedCellIds.size === 0;
+        }
+
+        // Update Cell Visuals
+        function updateCellVisuals() {
+            const cells = bingoGrid.querySelectorAll('.bingo-cell');
+            cells.forEach((cell, index) => {
+                if (index === 12) return; // Skip free space
+
+                cell.classList.remove('selected', 'called', 'not-called');
+
+                if (selectedCellIds.has(index)) {
+                    cell.classList.add('selected');
+                    const termId = parseInt(cell.dataset.termId);
+                    if (calledTermIds.has(termId)) {
+                        cell.classList.add('called');
+                    } else {
+                        cell.classList.add('not-called');
+                    }
+                }
+            });
+        }
+
+        // Next Definition
+        nextDefBtn.addEventListener('click', () => {
+            if (callDeck.length === 0) {
+                nextDefBtn.disabled = true;
+                return;
+            }
+
+            const pair = callDeck.shift();
+            calledTermIds.add(pair.id);
+
+            // Update caller box
+            callerBox.textContent = pair.definition;
+            callerBox.classList.remove('empty');
+
+            // Add to history
+            callHistory.push(pair);
+            renderHistory();
+
+            // Update visuals
+            updateCellVisuals();
+
+            // Disable if all called
+            if (callDeck.length === 0) {
+                nextDefBtn.disabled = true;
+            }
+        });
+
+        // Render History
+        function renderHistory() {
+            if (callHistory.length === 0) {
+                historyList.innerHTML = '<div class="empty-state">No definitions called yet</div>';
+                return;
+            }
+
+            historyList.innerHTML = callHistory.map((pair, index) => `
+                <div class="history-item">
+                    <span class="history-number">${index + 1}</span>
+                    ${pair.definition}
+                </div>
+            `).join('');
+        }
+
+        // Clear Selections
+        clearSelectBtn.addEventListener('click', () => {
+            selectedCellIds.clear();
+            updateCellVisuals();
+            clearSelectBtn.disabled = true;
+        });
+
+        // Hover toggle behavior
+        hoverToggle.addEventListener('change', () => {
+            hoverEnabled = hoverToggle.checked;
+            if (!hoverEnabled) {
+                hideTooltip();
+            }
+        });
+
+        // Tooltip helpers
+        function showTooltip(event, text) {
+            if (!text) return;
+            hoverTooltip.textContent = text;
+            hoverTooltip.style.display = 'block';
+            positionTooltip(event);
+        }
+
+        function moveTooltip(event) {
+            if (hoverTooltip.style.display === 'block') {
+                positionTooltip(event);
+            }
+        }
+
+        function positionTooltip(event) {
+            const offset = 12;
+            let x = event.clientX + offset;
+            let y = event.clientY + offset;
+
+            hoverTooltip.style.left = x + 'px';
+            hoverTooltip.style.top = y + 'px';
+        }
+
+        function hideTooltip() {
+            hoverTooltip.style.display = 'none';
+        }
+
+        // Print Bingo Card: opens browser print dialog
+        printCardBtn.addEventListener('click', () => {
+            window.print();
+        });
+    </script>
+</body>
+</html>
